@@ -389,6 +389,10 @@ function Stage-Runtime {
         (Join-Path $stageDir "uxplay-windows.exe") `
         -Force
     Copy-Item `
+        (Join-Path $buildDir "uxplay.exe") `
+        (Join-Path $stageDir "uxplay.exe") `
+        -Force
+    Copy-Item `
         (Join-Path $beaconOutDir "dist\uxplay-bluetooth-beacon.exe") `
         (Join-Path $stageDir "uxplay-bluetooth-beacon.exe") `
         -Force

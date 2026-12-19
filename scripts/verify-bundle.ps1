@@ -34,6 +34,7 @@ if (-not $SkipStaticValidation) {
 
 $requiredFiles = @(
     "uxplay-windows.exe",
+    "uxplay.exe",
     "uxplay-bluetooth-beacon.exe",
     "dnssd.dll",
     "mDNSResponder.exe",
@@ -102,6 +103,11 @@ try {
     $env:GST_REGISTRY_1_0 = $registry
     $env:GIO_EXTRA_MODULES = Join-Path $stage "lib\gio\modules"
     $env:FONTCONFIG_PATH = Join-Path $stage "etc\fonts"
+
+    & (Join-Path $stage "uxplay.exe") -v
+    if ($LASTEXITCODE -ne 0) {
+        throw "uxplay.exe version check failed with exit code $LASTEXITCODE"
+    }
 
     & (Join-Path $stage "uxplay-windows.exe") --self-test
     if ($LASTEXITCODE -ne 0) {

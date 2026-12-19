@@ -2,6 +2,7 @@
 #include "airplayworker.h"
 #include "logviewer.h"
 #include "mdns_responder.hpp"
+#include "updatechecker.h"
 #include <windows.h>
 #include <winsvc.h>
 #include <io.h>
@@ -60,10 +61,16 @@ MainWindow::MainWindow(QWidget *parent) : QMainWindow(parent) {
     ensureSettingsFileExists();
     setupTray();
     setupUI();
+    setupUpdateChecker();
 
     // Bonjour improves device discovery, but the server can also run without it.
     if (ensureBonjourServiceInstalled()) {
         startServer();
+        QTimer::singleShot(3000, this, [this]() {
+            if (!m_quitting && m_updateChecker) {
+                m_updateChecker->checkForUpdates(false);
+            }
+        });
     } else {
         if (!m_quitting) {
             m_quitting = true;
@@ -157,7 +164,7 @@ QStringList MainWindow::getArgumentsFromFile() {
 void MainWindow::setupUI() {
     setWindowTitle("uxplay-windows");
     setWindowIcon(QApplication::windowIcon());
-    setFixedSize(320, 310);
+    setFixedSize(320, 350);
 
     auto *central = new QWidget(this);
     setCentralWidget(central);
@@ -221,6 +228,15 @@ void MainWindow::setupUI() {
     connect(logButton, &QPushButton::clicked, this, &MainWindow::openCurrentLog);
     layout->addWidget(logButton);
 
+    m_updateButton = new QPushButton("Check for updates", this);
+    m_updateButton->setToolTip(
+        QStringLiteral("Current version: %1")
+            .arg(UpdateChecker::currentVersion())
+    );
+    connect(m_updateButton, &QPushButton::clicked,
+            this, &MainWindow::handleUpdateAction);
+    layout->addWidget(m_updateButton);
+
     m_licenseBtn = new QPushButton("License Information", this);
     connect(m_licenseBtn, &QPushButton::clicked, this, &MainWindow::showLicense);
     layout->addWidget(m_licenseBtn);
@@ -258,6 +274,155 @@ void MainWindow::openCurrentLog() {
     m_logViewer->activateWindow();
 }
 
+void MainWindow::setupUpdateChecker() {
+    m_updateChecker = new UpdateChecker(this);
+
+    connect(m_updateChecker, &UpdateChecker::checkingStarted, this, [this]() {
+        if (m_updateButton) {
+            m_updateButton->setEnabled(false);
+            m_updateButton->setText("Checking for updates...");
+        }
+    });
+    connect(m_updateChecker, &UpdateChecker::updateAvailable,
+            this, &MainWindow::onUpdateAvailable);
+    connect(m_updateChecker, &UpdateChecker::upToDate,
+            this, &MainWindow::onUpdateUpToDate);
+    connect(m_updateChecker, &UpdateChecker::checkFailed,
+            this, &MainWindow::onUpdateCheckFailed);
+}
+
+void MainWindow::checkForUpdates() {
+    if (m_updateChecker) {
+        m_updateChecker->checkForUpdates(true);
+    }
+}
+
+void MainWindow::handleUpdateAction() {
+    if (!m_updateUrl.isEmpty()) {
+        QDesktopServices::openUrl(QUrl(m_updateUrl));
+        return;
+    }
+    checkForUpdates();
+}
+
+void MainWindow::refreshUpdateButton() {
+    if (!m_updateButton) {
+        return;
+    }
+
+    m_updateButton->setEnabled(true);
+    if (!m_updateUrl.isEmpty()) {
+        m_updateButton->setText(
+            QStringLiteral("Download update (v%1)").arg(m_updateVersion)
+        );
+        m_updateButton->setToolTip(
+            QStringLiteral("Current version: %1. Available version: %2")
+                .arg(UpdateChecker::currentVersion(), m_updateVersion)
+        );
+    } else {
+        m_updateButton->setText("Check for updates");
+        m_updateButton->setToolTip(
+            QStringLiteral("Current version: %1")
+                .arg(UpdateChecker::currentVersion())
+        );
+    }
+}
+
+void MainWindow::showUpdatePrompt() {
+    if (!isVisible()) {
+        showNormal();
+    }
+    raise();
+    activateWindow();
+}
+
+void MainWindow::onUpdateAvailable(const QString &version,
+                                   const QString &releaseUrl,
+                                   bool userInitiated) {
+    m_updateUrl = releaseUrl;
+    m_updateVersion = version;
+    refreshUpdateButton();
+
+    if (userInitiated) {
+        showUpdatePrompt();
+        QMessageBox box(this);
+        box.setIcon(QMessageBox::Information);
+        box.setWindowTitle("Update available");
+        box.setText(
+            QStringLiteral("uxplay-windows %1 is available.").arg(version)
+        );
+        box.setInformativeText(
+            QStringLiteral("You are using version %1.\n\n"
+                           "Open the release page to download the update?")
+                .arg(UpdateChecker::currentVersion())
+        );
+        QPushButton *openButton = box.addButton(
+            QStringLiteral("Open release page"), QMessageBox::AcceptRole
+        );
+        QPushButton *cancelButton = box.addButton(QMessageBox::Cancel);
+        box.setDefaultButton(openButton);
+        box.setEscapeButton(cancelButton);
+        box.exec();
+        if (box.clickedButton() == openButton) {
+            QDesktopServices::openUrl(QUrl(releaseUrl));
+        }
+        return;
+    }
+
+    if (m_tray) {
+        m_tray->showMessage(
+            "Update available",
+            QStringLiteral("uxplay-windows %1 is available. You have version "
+                           "%2. Click 'Download update' in the app window.")
+                .arg(version, UpdateChecker::currentVersion()),
+            QSystemTrayIcon::Information,
+            8000
+        );
+    }
+}
+
+void MainWindow::onUpdateUpToDate(const QString &currentVersion,
+                                  bool userInitiated) {
+    m_updateUrl.clear();
+    m_updateVersion.clear();
+    refreshUpdateButton();
+    if (m_updateButton) {
+        m_updateButton->setToolTip(
+            QStringLiteral("You are using the latest version (%1).")
+                .arg(currentVersion)
+        );
+    }
+
+    if (userInitiated) {
+        showUpdatePrompt();
+        QMessageBox::information(
+            this,
+            "No updates",
+            QStringLiteral("You are using the latest version (%1).")
+                .arg(currentVersion)
+        );
+    }
+}
+
+void MainWindow::onUpdateCheckFailed(const QString &message,
+                                     bool userInitiated) {
+    refreshUpdateButton();
+    if (m_updateButton && m_updateUrl.isEmpty()) {
+        m_updateButton->setToolTip(
+            QStringLiteral("Last update check failed: %1").arg(message)
+        );
+    }
+
+    if (userInitiated) {
+        showUpdatePrompt();
+        QMessageBox::warning(
+            this,
+            "Update check failed",
+            QStringLiteral("Could not check for updates.\n\n%1").arg(message)
+        );
+    }
+}
+
 void MainWindow::setupTray() {
     m_tray = new QSystemTrayIcon(this);
     QIcon trayIcon;
@@ -271,6 +436,7 @@ void MainWindow::setupTray() {
 
     m_trayMenu = new QMenu(this);
     m_trayMenu->addAction("Open current log", this, &MainWindow::openCurrentLog);
+    m_trayMenu->addAction("Check for updates", this, &MainWindow::checkForUpdates);
     m_trayMenu->addAction("Quit", this, &MainWindow::quit);
     m_trayMenu->addAction("Restart", this, &MainWindow::restartApplication);
 

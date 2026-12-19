@@ -10,8 +10,16 @@ Free as both in "freedom" and "free beer"!
 ## Installation
 Download the latest version of uxplay-windows from [**releases**](https://github.com/leapbtw/uxplay-windows/releases/latest).
 
-After installing, control uxplay-windows from it's [tray icon](https://www.odu.edu/sites/default/files/documents/win10-system-tray.pdf)! Right-click it to start or stop AirPlay. \
-You can also set it to run automatically when your PC starts
+After installing, control uxplay-windows from its [tray icon](https://www.odu.edu/sites/default/files/documents/win10-system-tray.pdf)! Right-click it to start or stop AirPlay. \
+You can also set it to run automatically when your PC starts.
+
+### Update checker
+
+uxplay-windows checks GitHub for a newer stable release shortly after it starts. The startup check is silent when no update exists or when you are offline.
+
+- Select **Check for updates** in the app window or in the tray menu to check at any time. A dialog shows the result.
+- When a newer release exists, the button changes to **Download update (v...)**. The startup check also shows a tray notification, while a manual check opens a dialog.
+- Select **Download update** to open the GitHub release page in your browser. uxplay-windows does not download or run the installer for you.
 
 ## WIKI (FAQ / Troubleshooting / Help)
 Please take a look at the [Wiki](https://github.com/leapbtw/uxplay-windows/wiki), it should contain everything you're looking for
@@ -61,6 +69,25 @@ Environment variables are expanded when the app starts. For example:
 </details>
 
 <details>
+<summary><strong>Debugging with uxplay.exe</strong></summary>
+
+<br>
+
+The portable ZIP and the installer include `uxplay.exe`, the console version of the UxPlay engine. Use it to test UxPlay options or read the engine output directly in a terminal. When `uxplay.exe` runs from the installed folder, it uses the included GStreamer files automatically.
+
+`uxplay.exe` does not read `arguments.txt` or the settings from the app window. Pass the options directly on the command line.
+
+Quit uxplay-windows from the tray icon before you start `uxplay.exe`, because both use the same AirPlay ports. Open a terminal in the folder that contains the bundled files (usually `C:\Program Files\uxplay-windows`) and run:
+
+```powershell
+.\uxplay.exe -h
+.\uxplay.exe -v
+.\uxplay.exe -n uxplay-windows -nh -d
+```
+
+</details>
+
+<details>
 <summary><strong>Local development (x64 and ARM64)</strong></summary>
 
 <br>
@@ -72,9 +99,10 @@ After installing MSYS2, the complete local build is one PowerShell command:
 .\build.ps1 package -Architecture arm64
 ```
 
-Each command produces a verified portable ZIP and MSI under the corresponding
-`out\<architecture>\artifacts` directory. See the [developer
-guide](./docs/DEVELOPERS-GUIDE.md) for prerequisites and additional commands.
+Each command builds `uxplay-windows.exe` and the console `uxplay.exe`, verifies
+the bundle, and produces a portable ZIP and MSI under `out\<architecture>\artifacts`.
+See the [developer guide](./docs/DEVELOPERS-GUIDE.md) for prerequisites and
+additional commands.
 
 </details>
 
@@ -83,8 +111,8 @@ guide](./docs/DEVELOPERS-GUIDE.md) for prerequisites and additional commands.
 
 <br>
 
-- make an update checker
-- include uxplay.exe for debugging purposes
+- ~~make an update checker~~
+- ~~include uxplay.exe for debugging purposes~~
 - ~~pass arguments from uxplay-windows.exe to uxplay~~ or maybe not
 
 </details>

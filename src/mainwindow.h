@@ -16,6 +16,7 @@ class QMenu;
 class QAction;
 class AirPlayWorker;
 class LogViewer;
+class UpdateChecker;
 
 class MainWindow : public QMainWindow {
     Q_OBJECT
@@ -36,6 +37,12 @@ private slots:
     void openSettingsFile();
     void openListArgsFile();
     void openCurrentLog();
+    void checkForUpdates();
+    void handleUpdateAction();
+    void onUpdateAvailable(const QString &version, const QString &releaseUrl,
+                           bool userInitiated);
+    void onUpdateUpToDate(const QString &currentVersion, bool userInitiated);
+    void onUpdateCheckFailed(const QString &message, bool userInitiated);
     void quit();
     void onAirplayStarted();
     void onAirplayStopped();
@@ -50,6 +57,9 @@ private:
     void stopServer();
     void setupTray();
     void setupUI();
+    void setupUpdateChecker();
+    void refreshUpdateButton();
+    void showUpdatePrompt();
     void updateStatus();
     void startBluetoothBeacon(const QString &path);
     void stopBluetoothBeacon();
@@ -82,11 +92,15 @@ private:
     QCheckBox *m_autostartCheckbox = nullptr;
     QPushButton *m_settingsBtn = nullptr;
     QPushButton *m_listargsBtn = nullptr;
+    QPushButton *m_updateButton = nullptr;
     QPushButton *m_licenseBtn = nullptr;
     QLabel *m_statusLabel = nullptr;
 
     QPointer<AirPlayWorker> m_worker;
     QPointer<LogViewer> m_logViewer;
+    UpdateChecker *m_updateChecker = nullptr;
+    QString m_updateUrl;
+    QString m_updateVersion;
 
     bool m_running = false;
     bool m_quitting = false;

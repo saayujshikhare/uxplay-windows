@@ -84,6 +84,7 @@ static void activateWindow(MainWindow *window) {
 
 static int runRuntimeSelfTest(const QString &appPath) {
     QStringList requiredFiles = {
+        "uxplay.exe",
         "uxplay-bluetooth-beacon.exe",
         "dnssd.dll",
         "mDNSResponder.exe",

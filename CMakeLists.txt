@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(AirPlayGUI LANGUAGES CXX)
+project(AirPlayGUI VERSION 2.1.0.1736 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -18,6 +18,7 @@ add_executable(uxplay-windows WIN32
     src/sessionlog.cpp
     src/logviewer.cpp
     src/mdns_responder.cpp
+    src/updatechecker.cpp
     src/resources.rc
 )
 
@@ -28,6 +29,18 @@ target_link_libraries(uxplay-windows PRIVATE
     uxplay
 )
 
+target_compile_definitions(uxplay-windows PRIVATE
+    UXPLAY_WINDOWS_VERSION="${PROJECT_VERSION}"
+)
+
 target_include_directories(uxplay-windows PRIVATE
+    ${CMAKE_SOURCE_DIR}/libuxplay
+)
+
+# Console UxPlay engine, included in release bundles for debugging purposes.
+add_executable(uxplay-console src/uxplay_main.cpp)
+set_target_properties(uxplay-console PROPERTIES OUTPUT_NAME "uxplay")
+target_link_libraries(uxplay-console PRIVATE uxplay)
+target_include_directories(uxplay-console PRIVATE
     ${CMAKE_SOURCE_DIR}/libuxplay
 )
