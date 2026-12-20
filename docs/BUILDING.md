@@ -1,8 +1,11 @@
 ## Building from source
 
 The x64 and ARM64 builds are fully automated by one GitHub Actions workflow.
-Each run builds the GUI app, the console `uxplay.exe` engine, and the Bluetooth
-beacon. It also verifies the runtime bundle and creates the portable ZIP and MSI.
+Each run builds the GUI app (including the neumorphic dashboard, Spotify client,
+AirPlay metadata monitor, and Windows speaker routing), the console `uxplay.exe`
+engine, and the Bluetooth beacon. It also verifies the runtime bundle and
+creates the portable ZIP and MSI. The dashboard needs no extra bundled DLLs
+beyond Qt's image format plugins and the existing `dnssd.dll`.
 
 1. [Fork the repository](https://github.com/leapbtw/uxplay-windows/fork).
 2. Open the **Actions** tab.

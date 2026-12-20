@@ -4,6 +4,7 @@ project(AirPlayGUI VERSION 2.1.0.1736 LANGUAGES CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
+set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 COMPONENTS Core Network Widgets REQUIRED)
 
@@ -19,7 +20,17 @@ add_executable(uxplay-windows WIN32
     src/logviewer.cpp
     src/mdns_responder.cpp
     src/updatechecker.cpp
+    src/theme.cpp
+    src/neumorphic.cpp
+    src/spotifyclient.cpp
+    src/dacpclient.cpp
+    src/airplaymonitor.cpp
+    src/artworkloader.cpp
+    src/audiodevices.cpp
+    src/dashboardpage.cpp
+    src/settingspage.cpp
     src/resources.rc
+    src/resources.qrc
 )
 
 target_link_libraries(uxplay-windows PRIVATE
@@ -28,6 +39,10 @@ target_link_libraries(uxplay-windows PRIVATE
     Qt6::Widgets
     uxplay
 )
+
+if(WIN32)
+    target_link_libraries(uxplay-windows PRIVATE ole32 oleaut32)
+endif()
 
 target_compile_definitions(uxplay-windows PRIVATE
     UXPLAY_WINDOWS_VERSION="${PROJECT_VERSION}"
